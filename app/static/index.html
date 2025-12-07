@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Учет личных финансов</title>
+    <link rel="stylesheet" href="style.css">
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💰 FinanceQwen</h1>
+            <p>Учёт личных доходов и расходов — просто, быстро, безопасно</p>
+        </header>
+
+        <!-- Секция авторизации -->
+        <div id="auth-section" class="card">
+            <h2>🔐 Вход или регистрация</h2>
+            <div class="input-group">
+                <input type="text" id="username" placeholder="Имя пользователя" />
+                <input type="password" id="password" placeholder="Пароль" />
+            </div>
+            <div class="input-group">
+                <button onclick="register()">Зарегистрироваться</button>
+                <button onclick="login()">Войти</button>
+            </div>
+        </div>
+
+        <!-- Основное приложение (скрыто до входа) -->
+        <div id="app">
+            <div class="logout-section">
+                <button onclick="logout()">Выйти</button>
+            </div>
+
+            <div class="card">
+                <h2>📥 Добавить транзакцию</h2>
+                <div class="input-group">
+                    <input type="number" step="0.01" id="amount" placeholder="Сумма (например, 1500.50)" />
+                    <input type="text" id="category" placeholder="Категория (еда, зарплата, транспорт...)" />
+                    <select id="type">
+                        <option value="income">Доход</option>
+                        <option value="expense">Расход</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <input type="text" id="description" placeholder="Описание (необязательно)" />
+                    <button onclick="createTransaction()">Добавить</button>
+                </div>
+            </div>
+
+            <div class="card">
+    <h2><i class='bx bx-bar-chart-alt-2'></i> Сводка</h2>
+    <div class="summary">
+        <div class="summary-item income">
+            <div>Доходы</div>
+            <div class="summary-amount" id="total-income">0.00</div>
+        </div>
+        <div class="summary-item expense">
+            <div>Расходы</div>
+            <div class="summary-amount" id="total-expense">0.00</div>
+        </div>
+        <div class="summary-item balance">
+            <div>Баланс</div>
+            <div class="summary-amount" id="balance">0.00</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h2><i class='bx bx-list-ul'></i> Ваши транзакции</h2>
+
+    <!-- Фильтр по категориям -->
+    <div class="filter-section">
+        <button class="filter-btn active" data-category="all">Все</button>
+        <button class="filter-btn" data-category="income">Только доходы</button>
+        <button class="filter-btn" data-category="expense">Только расходы</button>
+        <!-- Динамические категории появятся позже -->
+    </div>
+
+    <div id="transactions-list">
+        <p>Загрузка...</p>
+    </div>
+</div>
+        </div>
+    </div>
+
+    <script>
+    let token = localStorage.getItem('token');
+
+    async function request(url, options = {}) {
+        const headers = {};
+        if (options.body instanceof URLSearchParams) {
+            // form data — Content-Type установится автоматически
+        } else if (options.body) {
+            headers["Content-Type"] = "application/json";
+        }
+        if (token) {
+            headers["Authorization"] = "Bearer " + token;
+        }
+
+        const res = await fetch(url, {
+            ...options,
+            headers: { ...headers, ...(options.headers || {}) }
+        });
+
+        let detail = "Произошла ошибка";
+        if (res.status === 422) {
+            const err = await res.json();
+            detail = err.detail.map(e => `${e.loc.join('.')}: ${e.msg}`).join("; ");
+        } else if (res.status >= 400) {
+            try {
+                const err = await res.json();
+                detail = err.detail || res.statusText;
+            } catch {
+                detail = res.statusText;
+            }
+        }
+
+        if (!res.ok) {
+            alert(`Ошибка ${res.status}: ${detail}`);
+            throw new Error(detail);
+        }
+
+        return res.json();
+    }
+
+    async function register() {
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        if (!username || !password) {
+            alert("Введите имя пользователя и пароль");
+            return;
+        }
+        await request('/auth/register', {
+            method: 'POST',
+            body: JSON.stringify({ username, password })
+        });
+        alert('Регистрация успешна! Теперь войдите.');
+    }
+
+    async function login() {
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        if (!username || !password) {
+            alert("Введите имя пользователя и пароль");
+            return;
+        }
+
+        const form = new URLSearchParams();
+        form.append('username', username);
+        form.append('password', password);
+        form.append('grant_type', 'password');
+
+        const data = await request('/auth/token', {
+            method: 'POST',
+            body: form
+        });
+
+        token = data.access_token;
+        localStorage.setItem('token', token);
+        document.getElementById('auth-section').style.display = 'none';
+        document.getElementById('app').style.display = 'block';
+        document.getElementById('token-info').textContent = `Вы вошли как: ${username}`;
+        loadTransactions();
+    }
+
+    function logout() {
+        localStorage.removeItem('token');
+        token = null;
+        document.getElementById('app').style.display = 'none';
+        document.getElementById('auth-section').style.display = 'block';
+        document.getElementById('username').value = '';
+        document.getElementById('password').value = '';
+    }
+
+    async function createTransaction() {
+        const amount = document.getElementById('amount').value;
+        const category = document.getElementById('category').value;
+        const type = document.getElementById('type').value;
+        const description = document.getElementById('description').value || null;
+
+        if (!amount || !category) {
+            alert("Заполните сумму и категорию");
+            return;
+        }
+
+        await request('/transactions/', {
+            method: 'POST',
+            body: JSON.stringify({
+                amount: parseFloat(amount),
+                category,
+                type,
+                description
+            })
+        });
+        loadTransactions();
+        // Очистка формы
+        document.getElementById('amount').value = '';
+        document.getElementById('category').value = '';
+        document.getElementById('description').value = '';
+    }
+
+    let allTransactions = [];
+
+async function loadTransactions() {
+    const list = document.getElementById('transactions-list');
+    try {
+        const transactions = await request('/transactions/');
+        allTransactions = transactions;
+
+        // === Подсчёт баланса ===
+        let income = 0, expense = 0;
+        transactions.forEach(t => {
+            if (t.type === 'income') income += t.amount;
+            else expense += t.amount;
+        });
+        const balance = income - expense;
+
+        document.getElementById('total-income').textContent = income.toFixed(2);
+        document.getElementById('total-expense').textContent = expense.toFixed(2);
+        document.getElementById('balance').textContent = balance.toFixed(2);
+
+        // === Отображение транзакций ===
+        renderTransactions(transactions);
+
+        // === Добавим уникальные категории в фильтр ===
+        const categories = [...new Set(transactions.map(t => t.category))];
+        const filterSection = document.querySelector('.filter-section');
+        const staticButtons = filterSection.querySelectorAll('.filter-btn[data-category]');
+
+        // Удалим старые динамические кнопки (оставим только "Все", "Доходы", "Расходы")
+        filterSection.querySelectorAll('.filter-btn.dynamic').forEach(btn => btn.remove());
+
+        // Добавим кнопки категорий
+        categories.forEach(cat => {
+            if (cat) {
+                const btn = document.createElement('button');
+                btn.className = 'filter-btn dynamic';
+                btn.textContent = cat;
+                btn.dataset.category = `cat:${cat}`;
+                btn.onclick = () => filterTransactions(`cat:${cat}`);
+                filterSection.appendChild(btn);
+            }
+        });
+
+    } catch (e) {
+        list.innerHTML = '<p class="error">Не удалось загрузить транзакции.</p>';
+    }
+}
+
+// Рендер списка транзакций
+function renderTransactions(transactions) {
+    const list = document.getElementById('transactions-list');
+    if (transactions.length === 0) {
+        list.innerHTML = '<p>У вас пока нет транзакций.</p>';
+        return;
+    }
+
+    list.innerHTML = transactions.map(t => `
+        <div class="transaction ${t.type}">
+            <div class="transaction-amount">${t.type === 'income' ? '+' : '–'}${t.amount.toFixed(2)}</div>
+            <div class="transaction-details">
+                <div class="transaction-category">${t.category || 'Без категории'}</div>
+                ${t.description ? `<div class="transaction-description">${t.description}</div>` : ''}
+                <div class="transaction-date">${new Date(t.created_at).toLocaleString('ru-RU')}</div>
+            </div>
+        </div>
+    `).join('');
+}
+
+// Фильтрация
+function filterTransactions(filter) {
+    // Убираем active с кнопок
+    document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+    event.target.classList.add('active');
+
+    let filtered = allTransactions;
+
+    if (filter === 'income') {
+        filtered = allTransactions.filter(t => t.type === 'income');
+    } else if (filter === 'expense') {
+        filtered = allTransactions.filter(t => t.type === 'expense');
+    } else if (filter.startsWith('cat:')) {
+        const cat = filter.slice(4);
+        filtered = allTransactions.filter(t => t.category === cat);
+    }
+    // 'all' — оставляем все
+
+    renderTransactions(filtered);
+}
+
+// Назначаем обработчики на статичные фильтры
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.filter-btn[data-category]').forEach(btn => {
+        btn.onclick = () => {
+            const cat = btn.dataset.category;
+            filterTransactions(cat);
+        };
+    });
+});
+
+    // Автоматический вход, если токен есть
+    if (token) {
+        document.getElementById('auth-section').style.display = 'none';
+        document.getElementById('app').style.display = 'block';
+        loadTransactions();
+    }
+</script>
+</body>
+</html>

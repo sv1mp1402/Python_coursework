@@ -1,0 +1,280 @@
+/* app/static/style.css — Black & Red Theme */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --bg: #000000;
+    --card-bg: #111111;
+    --text: #ffffff;
+    --text-secondary: #aaaaaa;
+    --border: #333333;
+    --red: #ff0000;
+    --red-light: #ff4d4d;
+    --red-dark: #b30000;
+    --input-bg: #1a1a1a;
+    --shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+body {
+    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    padding: 20px;
+}
+
+.container {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+header {
+    text-align: center;
+    margin-bottom: 32px;
+    padding-top: 20px;
+}
+
+header h1 {
+    font-size: 2.4rem;
+    font-weight: 800;
+    background: linear-gradient(90deg, var(--red), #ff6666);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    margin-bottom: 8px;
+    letter-spacing: -0.5px;
+}
+
+header p {
+    color: var(--text-secondary);
+    font-size: 1.1rem;
+}
+
+.card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+}
+
+h2 {
+    font-size: 1.6rem;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+h2 i {
+    color: var(--red);
+}
+
+/* === Поля ввода — стильные и тёмные === */
+.input-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.input-group input,
+.input-group select,
+.input-group button {
+    padding: 14px 18px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-size: 1.05rem;
+    background: var(--input-bg);
+    color: var(--text);
+    transition: all 0.25s ease;
+}
+
+.input-group input::placeholder {
+    color: #666;
+}
+
+.input-group input:focus,
+.input-group select:focus {
+    outline: none;
+    border-color: var(--red);
+    box-shadow: 0 0 0 3px rgba(255, 0, 0, 0.2);
+}
+
+/* === Кнопки === */
+.input-group button,
+.logout-section button,
+.filter-btn {
+    background: var(--red);
+    color: white;
+    cursor: pointer;
+    font-weight: 600;
+    border: none;
+    border-radius: 12px;
+    transition: background 0.2s ease;
+}
+
+.input-group button:hover,
+.logout-section button:hover {
+    background: #e60000;
+}
+
+/* === Секция авторизации === */
+#auth-section {
+    border-top: 2px solid var(--red);
+}
+
+/* === Сводка: доходы, расходы, баланс === */
+.summary {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+}
+
+.summary-item {
+    flex: 1;
+    min-width: 130px;
+    padding: 20px;
+    border-radius: 14px;
+    text-align: center;
+    background: #1a1a1a;
+    border: 1px solid var(--border);
+}
+
+.summary-item.income {
+    border-top: 4px solid var(--red-light);
+}
+
+.summary-item.expense {
+    border-top: 4px solid var(--red-dark);
+}
+
+.summary-item.balance {
+    border-top: 4px solid var(--red);
+}
+
+.summary-amount {
+    font-size: 1.5rem;
+    font-weight: 800;
+    margin-top: 10px;
+    color: white;
+}
+
+/* === Транзакции === */
+.transaction {
+    padding: 18px;
+    border-radius: 14px;
+    margin-bottom: 14px;
+    background: #1a1a1a;
+    border-left: 4px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.transaction.income {
+    border-left-color: var(--red-light);
+}
+
+.transaction.expense {
+    border-left-color: var(--red-dark);
+}
+
+.transaction-amount {
+    font-weight: 800;
+    font-size: 1.3rem;
+}
+
+.income .transaction-amount {
+    color: var(--red-light);
+}
+
+.expense .transaction-amount {
+    color: var(--red-dark);
+}
+
+.transaction-details {
+    flex: 1;
+    margin-left: 18px;
+}
+
+.transaction-category {
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: white;
+}
+
+.transaction-description {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+}
+
+.transaction-date {
+    color: #777;
+    font-size: 0.85rem;
+    margin-top: 8px;
+}
+
+/* === Фильтр === */
+.filter-section {
+    margin: 20px 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.filter-btn {
+    padding: 10px 16px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+}
+
+.filter-btn:hover {
+    background: #222;
+    border-color: var(--red);
+}
+
+.filter-btn.active {
+    background: var(--red);
+    border-color: var(--red);
+}
+
+/* === Адаптивность === */
+@media (max-width: 600px) {
+    .input-group {
+        flex-direction: column;
+    }
+
+    header h1 {
+        font-size: 2rem;
+    }
+
+    .summary {
+        flex-direction: column;
+    }
+
+    .transaction {
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .transaction-amount {
+        align-self: flex-start;
+    }
+}
+
+/* === Прочее === */
+.logout-section {
+    text-align: right;
+    margin-bottom: 20px;
+}
+
+.error {
+    color: var(--red-light);
+}
