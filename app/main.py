@@ -6,67 +6,70 @@ from app.database import engine
 from app.models import User, Transaction
 from app.auth import get_password_hash
 
+# Создаём FastAPI-приложение
 app = FastAPI(
     title="FinanceQwen — Учёт личных финансов",
     description="Курсовая работа по Python",
     version="1.0.0"
 )
 
-# Подключаем админку
+# Инициализируем админ-панель
 admin = Admin(app, engine)
 
-# Представление для User
+# === Админка для пользователей ===
 class UserAdmin(ModelView, model=User):
-    column_list = [User.id, User.username]
-    form_excluded_columns = [User.hashed_password]  # не редактируем пароль напрямую
-    can_create = True
-    can_edit = True
-    can_delete = True
+    column_list = [User.id, User.username]  # Что показывать в списке
+    form_excluded_columns = [User.hashed_password]  # Не редактируем хеш напрямую
     name = "Пользователь"
     name_plural = "Пользователи"
+    icon = "fa-solid fa-user"
 
+    # Автоматическое хеширование пароля при создании/редактировании
     async def insert_model(self, request, data):
-        # Хешируем пароль при создании
-        if "hashed_password" in data:
+        if "hashed_password" in data and data["hashed_password"]:
             data["hashed_password"] = get_password_hash(data["hashed_password"])
         return await super().insert_model(request, data)
 
     async def update_model(self, request, pk, data):
-        # Хешируем пароль при обновлении
-        if "hashed_password" in data:
+        if "hashed_password" in data and data["hashed_password"]:
             data["hashed_password"] = get_password_hash(data["hashed_password"])
         return await super().update_model(request, pk, data)
 
-# Представление для Transaction
+# === Админка для транзакций ===
 class TransactionAdmin(ModelView, model=Transaction):
-    column_list = [Transaction.id, Transaction.user_id, Transaction.amount, Transaction.category, Transaction.type, Transaction.created_at]
-    form_excluded_columns = [Transaction.created_at]
-    can_create = True
-    can_edit = True
-    can_delete = True
+    column_list = [
+        Transaction.id,
+        Transaction.user_id,
+        Transaction.amount,
+        Transaction.category,
+        Transaction.type,
+        Transaction.created_at
+    ]
+    form_excluded_columns = [Transaction.created_at]  # Дата проставляется автоматически
     name = "Транзакция"
     name_plural = "Транзакции"
+    icon = "fa-solid fa-money-bill-wave"
 
-# Регистрируем модели
+# Регистрируем модели в админке
 admin.add_view(UserAdmin)
 admin.add_view(TransactionAdmin)
 
-# Создаём таблицы при старте
+# Создание таблиц при старте (если их нет)
 @app.on_event("startup")
 async def startup():
-    from sqlalchemy.ext.asyncio import AsyncSession
     async with engine.begin() as conn:
-        await conn.run_sync(User.metadata.create_all)
-        await conn.run_sync(Transaction.metadata.create_all)
+        from app.models import Base
+        await conn.run_sync(Base.metadata.create_all)
 
-# Подключаем роутеры
+# Подключаем API-роутеры
 from app.api import auth, transactions
 app.include_router(auth.router)
 app.include_router(transactions.router)
 
-# Раздаём статику
+# Раздаём статические файлы (веб-интерфейс)
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
+# Главная страница → перенаправление на UI
 @app.get("/", include_in_schema=False)
 def root():
     return RedirectResponse(url="/static/index.html")
