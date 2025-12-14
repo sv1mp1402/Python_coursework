@@ -9,3 +9,5 @@
 bash
 uvicorn app.main:app --reload
 Откройте в браузере: http://127.0.0.1:8000
+
+3. Ссылка на сайт - https://python-coursework-1.onrender.com/
